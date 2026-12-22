@@ -10,7 +10,7 @@ contract TxOriginTest is Test {
     address private owner = makeAddr("owner");
     address private victim = makeAddr("victim");
 
-    function test_TxOriginAttackDrainsVulnerableVault() public {
+    function test_TxOriginAttackStealsFromVulnerableVault() public {
         vm.prank(owner);
         VulnerableTxOrigin vault = new VulnerableTxOrigin();
 
@@ -26,7 +26,8 @@ contract TxOriginTest is Test {
         attacker.attack();
 
         assertEq(address(vault).balance, 0);
-        assertEq(owner.balance - ownerBalanceBefore, 10 ether);
+        assertEq(address(attacker).balance, 10 ether);
+        assertEq(owner.balance, ownerBalanceBefore);
     }
 
     function test_TxOriginAttackFailsOnSecureVault() public {

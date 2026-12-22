@@ -18,7 +18,7 @@ contract VulnerableTxOrigin {
         uint256 amount = address(this).balance;
         require(amount > 0, "Vault is empty");
 
-        (bool success,) = payable(tx.origin).call{value: amount}("");
+        (bool success,) = payable(msg.sender).call{value: amount}("");
         require(success, "Transfer failed");
     }
 
