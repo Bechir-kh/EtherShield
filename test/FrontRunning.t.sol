@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 import {Test} from "forge-std/Test.sol";
 import {
@@ -35,6 +35,16 @@ contract FrontRunningTest is Test {
         assertEq(address(attacker).balance, PRIZE);
         assertEq(victim.balance, 0);
         assertTrue(bounty.claimed());
+
+        vm.expectRevert(bytes("Not authorized"));
+        vm.prank(victim);
+        attacker.withdrawFunds();
+
+        uint256 ownerBalanceBefore = address(this).balance;
+        attacker.withdrawFunds();
+
+        assertEq(address(attacker).balance, 0);
+        assertEq(address(this).balance - ownerBalanceBefore, PRIZE);
     }
 
     function test_CommitRevealRejectsCopiedRevealAndPaysCommitter() public {
@@ -65,4 +75,6 @@ contract FrontRunningTest is Test {
         vm.deal(address(this), PRIZE);
         IBountyFunder(bounty).fund{value: PRIZE}();
     }
+
+    receive() external payable {}
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 import {Test} from "forge-std/Test.sol";
 import {IVault, ReentrancyAttacker} from "../src/attacks/ReentrancyAttacker.sol";
@@ -21,6 +21,16 @@ contract ReentrancyTest is Test {
         assertEq(address(vault).balance, 0);
         assertEq(address(attacker).balance, 11 ether);
         assertEq(attacker.reentrantCalls(), 10);
+
+        vm.expectRevert(bytes("Not authorized"));
+        vm.prank(victim);
+        attacker.withdrawFunds();
+
+        uint256 ownerBalanceBefore = address(this).balance;
+        attacker.withdrawFunds();
+
+        assertEq(address(attacker).balance, 0);
+        assertEq(address(this).balance - ownerBalanceBefore, 11 ether);
     }
 
     function test_SecureVaultRejectsReentrancy() public {
@@ -44,4 +54,6 @@ contract ReentrancyTest is Test {
         vm.prank(depositor);
         vault.deposit{value: amount}();
     }
+
+    receive() external payable {}
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 import {Test} from "forge-std/Test.sol";
 import {IAccessControlVault, AccessControlAttacker} from "../src/attacks/AccessControlAttacker.sol";
@@ -16,6 +16,7 @@ contract AccessControlTest is Test {
         VulnerableAccessControl vault = new VulnerableAccessControl();
 
         AccessControlAttacker attacker = new AccessControlAttacker(IAccessControlVault(address(vault)));
+        uint256 ownerBalanceBefore = address(this).balance;
 
         vm.deal(victim, 10 ether);
 
@@ -27,6 +28,15 @@ contract AccessControlTest is Test {
         assertEq(address(vault).balance, 0);
         assertEq(vault.treasury(), address(attacker));
         assertEq(address(attacker).balance, 10 ether);
+
+        vm.expectRevert(bytes("Not authorized"));
+        vm.prank(victim);
+        attacker.withdrawFunds();
+
+        attacker.withdrawFunds();
+
+        assertEq(address(attacker).balance, 0);
+        assertEq(address(this).balance - ownerBalanceBefore, 10 ether);
     }
 
     function test_UnauthorizedUserCannotChangeTreasuryOrWithdrawFromSecureVault() public {

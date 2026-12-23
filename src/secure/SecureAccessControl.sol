@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 
@@ -10,6 +10,7 @@ contract SecureAccessControl is AccessControl {
 
     constructor() {
         address admin = msg.sender;
+        require(admin != address(0), "Invalid admin");
         treasury = admin;
 
         _grantRole(DEFAULT_ADMIN_ROLE, admin);

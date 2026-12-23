@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 import {Test} from "forge-std/Test.sol";
 import {ISignatureWithdrawal, SignatureReplayAttacker} from "../src/attacks/SignatureReplayAttacker.sol";
@@ -155,6 +155,23 @@ contract SignatureReplayTest is Test {
         assertEq(vault.nonce(), 0);
         assertEq(recipient.balance, 0);
         assertEq(address(vault).balance, WITHDRAW_AMOUNT);
+    }
+
+    function testFuzz_SecureVaultAcceptsValidBoundedWithdrawal(uint96 rawAmount, uint32 rawDuration) public {
+        uint256 amount = bound(uint256(rawAmount), 1, 20 ether);
+        uint256 duration = bound(uint256(rawDuration), 1, 30 days);
+
+        vm.prank(owner);
+        SecureSignatureReplay vault = new SecureSignatureReplay();
+        _deposit(address(vault), amount);
+
+        uint256 deadline = block.timestamp + duration;
+        (uint8 v, bytes32 r, bytes32 s) = _sign(vault.getDigest(recipient, amount, deadline));
+        vault.withdrawWithSignature(recipient, amount, deadline, v, r, s);
+
+        assertEq(vault.nonce(), 1);
+        assertEq(recipient.balance, amount);
+        assertEq(address(vault).balance, 0);
     }
 
     function _sign(bytes32 digest) private pure returns (uint8 v, bytes32 r, bytes32 s) {

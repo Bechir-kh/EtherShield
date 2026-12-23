@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
@@ -8,7 +8,7 @@ contract SecureSignatureReplay is EIP712 {
     bytes32 private constant WITHDRAW_TYPEHASH =
         keccak256("Withdraw(address recipient,uint256 amount,uint256 nonce,uint256 deadline)");
 
-    address public owner;
+    address public immutable owner;
     uint256 public nonce;
 
     constructor() EIP712("EtherShield Signature Vault", "1") {

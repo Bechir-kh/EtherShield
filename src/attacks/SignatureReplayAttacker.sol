@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 interface ISignatureWithdrawal {
     function withdrawWithSignature(
@@ -13,7 +13,7 @@ interface ISignatureWithdrawal {
 }
 
 contract SignatureReplayAttacker {
-    ISignatureWithdrawal public vault;
+    ISignatureWithdrawal public immutable vault;
 
     constructor(ISignatureWithdrawal _vault) {
         vault = _vault;

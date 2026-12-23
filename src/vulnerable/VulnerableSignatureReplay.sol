@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 contract VulnerableSignatureReplay {
     bytes32 private constant DOMAIN_TYPEHASH =
@@ -8,7 +8,7 @@ contract VulnerableSignatureReplay {
     bytes32 private constant NAME_HASH = keccak256("EtherShield Signature Vault");
     bytes32 private constant VERSION_HASH = keccak256("1");
 
-    address public owner;
+    address public immutable owner;
 
     constructor() {
         owner = msg.sender;

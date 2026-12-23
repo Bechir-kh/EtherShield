@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity 0.8.38;
 
 import {Test} from "forge-std/Test.sol";
 import {ITxOriginVault, TxOriginAttacker} from "../src/attacks/TxOriginAttacker.sol";
@@ -28,6 +28,16 @@ contract TxOriginTest is Test {
         assertEq(address(vault).balance, 0);
         assertEq(address(attacker).balance, 10 ether);
         assertEq(owner.balance, ownerBalanceBefore);
+
+        vm.expectRevert(bytes("Not authorized"));
+        vm.prank(victim);
+        attacker.withdrawFunds();
+
+        uint256 helperOwnerBalanceBefore = address(this).balance;
+        attacker.withdrawFunds();
+
+        assertEq(address(attacker).balance, 0);
+        assertEq(address(this).balance - helperOwnerBalanceBefore, 10 ether);
     }
 
     function test_TxOriginAttackFailsOnSecureVault() public {
@@ -64,4 +74,6 @@ contract TxOriginTest is Test {
         assertEq(address(vault).balance, 0);
         assertEq(owner.balance - ownerBalanceBefore, 10 ether);
     }
+
+    receive() external payable {}
 }
