@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.13;
 
-contract SecureSignatureReplay {
-    bytes32 private constant DOMAIN_TYPEHASH =
-        keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
-    bytes32 private constant WITHDRAW_TYPEHASH = keccak256("Withdraw(address recipient,uint256 amount,uint256 nonce)");
-    bytes32 private constant NAME_HASH = keccak256("EtherShield Signature Vault");
-    bytes32 private constant VERSION_HASH = keccak256("1");
-    uint256 private constant SECP256K1_HALF_ORDER = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0;
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+
+contract SecureSignatureReplay is EIP712 {
+    bytes32 private constant WITHDRAW_TYPEHASH =
+        keccak256("Withdraw(address recipient,uint256 amount,uint256 nonce,uint256 deadline)");
 
     address public owner;
     uint256 public nonce;
 
-    constructor() {
+    constructor() EIP712("EtherShield Signature Vault", "1") {
         owner = msg.sender;
     }
 
@@ -20,30 +19,29 @@ contract SecureSignatureReplay {
         require(msg.value > 0, "Deposit required");
     }
 
-    function getDigest(address recipient, uint256 amount) public view returns (bytes32) {
-        bytes32 domainSeparator =
-            keccak256(abi.encode(DOMAIN_TYPEHASH, NAME_HASH, VERSION_HASH, block.chainid, address(this)));
-        bytes32 structHash = keccak256(abi.encode(WITHDRAW_TYPEHASH, recipient, amount, nonce));
+    function getDigest(address recipient, uint256 amount, uint256 deadline) public view returns (bytes32) {
+        bytes32 structHash = keccak256(abi.encode(WITHDRAW_TYPEHASH, recipient, amount, nonce, deadline));
 
-        return keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
+        return _hashTypedDataV4(structHash);
     }
 
-    function withdrawWithSignature(address payable recipient, uint256 amount, uint8 v, bytes32 r, bytes32 s) external {
+    function withdrawWithSignature(
+        address payable recipient,
+        uint256 amount,
+        uint256 deadline,
+        uint8 v,
+        bytes32 r,
+        bytes32 s
+    ) external {
         require(recipient != address(0), "Invalid recipient");
         require(amount > 0, "Invalid amount");
-        require(_recoverSigner(getDigest(recipient, amount), v, r, s) == owner, "Invalid signature");
+        require(block.timestamp <= deadline, "Signature expired");
+        require(ECDSA.recover(getDigest(recipient, amount, deadline), v, r, s) == owner, "Invalid signature");
         require(address(this).balance >= amount, "Insufficient balance");
 
         nonce++;
         (bool success,) = recipient.call{value: amount}("");
         require(success, "Transfer failed");
-    }
-
-    function _recoverSigner(bytes32 digest, uint8 v, bytes32 r, bytes32 s) private pure returns (address) {
-        require(v == 27 || v == 28, "Invalid signature");
-        require(uint256(s) <= SECP256K1_HALF_ORDER, "Invalid signature");
-
-        return ecrecover(digest, v, r, s);
     }
 
     receive() external payable {}

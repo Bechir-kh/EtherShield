@@ -1,28 +1,37 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.13;
 
-contract SecureAccessControl {
-    address public owner;
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+
+contract SecureAccessControl is AccessControl {
+    bytes32 public constant TREASURY_MANAGER_ROLE = keccak256("TREASURY_MANAGER_ROLE");
+    bytes32 public constant WITHDRAWER_ROLE = keccak256("WITHDRAWER_ROLE");
+    address public treasury;
 
     constructor() {
-        owner = msg.sender;
-    }
+        address admin = msg.sender;
+        treasury = admin;
 
-    modifier onlyOwner() {
-        require(msg.sender == owner, "Not authorized");
-        _;
+        _grantRole(DEFAULT_ADMIN_ROLE, admin);
+        _grantRole(TREASURY_MANAGER_ROLE, admin);
+        _grantRole(WITHDRAWER_ROLE, admin);
     }
 
     function deposit() external payable {
         require(msg.value > 0, "Deposit required");
     }
 
-    function withdrawAll() external onlyOwner {
+    function setTreasury(address newTreasury) external onlyRole(TREASURY_MANAGER_ROLE) {
+        require(newTreasury != address(0), "Invalid treasury");
+        treasury = newTreasury;
+    }
+
+    function withdrawAll() external onlyRole(WITHDRAWER_ROLE) {
         uint256 amount = address(this).balance;
 
         require(amount > 0, "Vault is empty");
 
-        (bool success,) = payable(owner).call{value: amount}("");
+        (bool success,) = payable(treasury).call{value: amount}("");
         require(success, "Transfer failed");
     }
 

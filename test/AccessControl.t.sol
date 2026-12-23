@@ -8,8 +8,11 @@ import {SecureAccessControl} from "../src/secure/SecureAccessControl.sol";
 
 contract AccessControlTest is Test {
     address private victim = makeAddr("victim");
+    address private manager = makeAddr("manager");
+    address private operator = makeAddr("operator");
+    address private replacementTreasury = makeAddr("replacementTreasury");
 
-    function test_UnauthorizedUserCanWithdrawFromVulnerableVault() public {
+    function test_UnauthorizedUserCanChangeTreasuryAndWithdrawFromVulnerableVault() public {
         VulnerableAccessControl vault = new VulnerableAccessControl();
 
         AccessControlAttacker attacker = new AccessControlAttacker(IAccessControlVault(address(vault)));
@@ -22,10 +25,11 @@ contract AccessControlTest is Test {
         attacker.attack();
 
         assertEq(address(vault).balance, 0);
+        assertEq(vault.treasury(), address(attacker));
         assertEq(address(attacker).balance, 10 ether);
     }
 
-    function test_UnauthorizedUserCannotWithdrawFromSecureVault() public {
+    function test_UnauthorizedUserCannotChangeTreasuryOrWithdrawFromSecureVault() public {
         SecureAccessControl vault = new SecureAccessControl();
 
         AccessControlAttacker attacker = new AccessControlAttacker(IAccessControlVault(address(vault)));
@@ -39,7 +43,53 @@ contract AccessControlTest is Test {
         attacker.attack();
 
         assertEq(address(vault).balance, 10 ether);
+        assertEq(vault.treasury(), address(this));
         assertEq(address(attacker).balance, 0);
+
+        vm.expectRevert();
+        vm.prank(victim);
+        vault.withdrawAll();
+    }
+
+    function test_TreasuryManagerCanChangeTreasuryButCannotWithdraw() public {
+        SecureAccessControl vault = new SecureAccessControl();
+        vault.grantRole(vault.TREASURY_MANAGER_ROLE(), manager);
+
+        vm.prank(manager);
+        vault.setTreasury(replacementTreasury);
+
+        assertEq(vault.treasury(), replacementTreasury);
+
+        vm.deal(victim, 10 ether);
+        vm.prank(victim);
+        vault.deposit{value: 10 ether}();
+
+        vm.expectRevert();
+        vm.prank(manager);
+        vault.withdrawAll();
+
+        assertEq(address(vault).balance, 10 ether);
+    }
+
+    function test_WithdrawerCanWithdrawButCannotChangeTreasury() public {
+        SecureAccessControl vault = new SecureAccessControl();
+        vault.grantRole(vault.WITHDRAWER_ROLE(), operator);
+
+        vm.expectRevert();
+        vm.prank(operator);
+        vault.setTreasury(replacementTreasury);
+
+        vm.deal(victim, 10 ether);
+        vm.prank(victim);
+        vault.deposit{value: 10 ether}();
+
+        uint256 treasuryBalanceBefore = address(this).balance;
+        vm.prank(operator);
+        vault.withdrawAll();
+
+        assertEq(vault.treasury(), address(this));
+        assertEq(address(vault).balance, 0);
+        assertEq(address(this).balance - treasuryBalanceBefore, 10 ether);
     }
 
     function test_OwnerCanWithdrawFromSecureVault() public {
@@ -59,5 +109,6 @@ contract AccessControlTest is Test {
         assertEq(address(vault).balance, 0);
         assertEq(ownerBalanceAfter - ownerBalanceBefore, 10 ether);
     }
+
     receive() external payable {}
 }

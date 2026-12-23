@@ -26,7 +26,9 @@ contract VulnerableSignatureReplay {
         return keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
     }
 
-    function withdrawWithSignature(address payable recipient, uint256 amount, uint8 v, bytes32 r, bytes32 s) external {
+    function withdrawWithSignature(address payable recipient, uint256 amount, uint256, uint8 v, bytes32 r, bytes32 s)
+        external
+    {
         require(recipient != address(0), "Invalid recipient");
         require(amount > 0, "Invalid amount");
         require(ecrecover(getDigest(recipient, amount), v, r, s) == owner, "Invalid signature");

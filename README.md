@@ -23,9 +23,9 @@ script/          Foundry scripts
 | Vulnerability | Demonstration | Mitigation |
 | --- | --- | --- |
 | Reentrancy | The attacker reenters a withdrawal before the vulnerable vault updates its balance. | Update state before making an external call (checks-effects-interactions). |
-| Access control | An unauthorized caller withdraws all funds from an unrestricted vault. | Restrict privileged operations to the owner. |
+| Access control | An unauthorized caller changes the vault treasury and redirects its funds. | Protect critical settings and separate treasury-manager and withdrawal roles with OpenZeppelin `AccessControl`. |
 | `tx.origin` authentication | An owner is induced to call an attacker contract, which then withdraws funds because the vault trusts `tx.origin`. | Authorize using `msg.sender`, so the vault sees and rejects the attacker contract. |
-| Signature replay | A valid signed withdrawal is submitted more than once to the vulnerable vault. | Include a nonce in the signed EIP-712 message and consume it once. |
+| Signature replay | A valid signed withdrawal is submitted more than once or after its intended lifetime. | Use OpenZeppelin EIP-712/ECDSA helpers, include a nonce and signed deadline, and reject expired signatures. |
 | Front-running / MEV | An attacker copies a public bounty claim and gets it included before the original claimant. | Hide the solution in a commit and bind the later reveal to the committer. |
 | Denial of Service | A recipient that rejects ETH causes an all-or-nothing batch payout to revert. | Credit recipients individually and let them withdraw (pull payments). |
 
